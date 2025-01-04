@@ -1,32 +1,34 @@
-from collections import defaultdict
+"""
+This module provides functionality for working with collections.
+It imports the Counter class from the collections module to count occurrences of elements.
+"""
 
-def part_1(col1, col2):
-    col1.sort()
-    col2.sort()
+from collections import Counter
+
+
+def solve2():
+    """Solution of part-2"""
+    counter = Counter(input2)
     ans = 0
-    for num1, num2 in list(zip(col1, col2)):
-        ans += abs(num2 - num1)
+    for num in input1:
+        ans += int(num) * counter[num]
     return ans
 
-def part_2(col1, counts):
-    sum = 0
-    for num in col1:
-        sum += counts[num] * num
-    return sum
+
+def solve1():
+    """Solution of part-1"""
+    ans = 0
+    input1.sort()
+    input2.sort()
+    for num1, num2 in zip(input1, input2):
+        ans += abs(int(num1) - int(num2))
+    return ans
 
 
-col1 = []
-col2 = []
-counter = defaultdict(int)
+with open("./inputs.txt", "r", encoding="utf-8") as file:
+    data = file.read().strip().split()
+    input1 = data[0::2]
+    input2 = data[1::2]
 
-with open('./inputs.txt', 'r') as f:
-    for line in f:
-        line = line.strip().split()
-        col1.append(int(line[0]))
-        col2.append(int(line[1]))
-        counter[int(line[1])] += 1
-
-ans1 = part_1(col1, col2)
-ans2 = part_2(col1, counter)
-print(ans1)
-print(ans2)
+print(f"Solution of part-1: {solve1()}")
+print(f"Solution of part-2: {solve2()}")
