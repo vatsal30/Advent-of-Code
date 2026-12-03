@@ -1,76 +1,28 @@
+import sys
+from pathlib import Path
 
-from heapq import heappush, heappop
-DIRECTIONS = [(-1, 0), (0, 1), (1, 0), (0, -1)]
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from aoc import DIRS4, answer, dijkstra, find, grid, read_input
 
-def part_2(data, start, end, best_cost):
-  pq = []
-  heappush(pq, (0, start[0], start[1], 1, []))
-  ans = set()
-  visited = {}
-  while pq:
-      cost, x, y, direction, path = heappop(pq)
-      if (x, y) == end and cost <= best_cost:
-        ans.update(path + [(x, y)])
-        continue
 
-      if (x, y, direction) in visited and visited[(x, y, direction)] != cost:
-          continue
-      visited[(x, y, direction)] = cost
-      new_path = path + [(x, y)]
+def moves(g, state, sign):
+    r, c, d = state
+    dr, dc = DIRS4[d]
+    if g[r + sign * dr][c + sign * dc] != "#":
+        yield (r + sign * dr, c + sign * dc, d), 1
+    yield (r, c, (d + 1) % 4), 1000
+    yield (r, c, (d - 1) % 4), 1000
 
-      dx, dy = DIRECTIONS[direction]
-      nx, ny = x + dx, y + dy
-      if 0 <= nx < len(data) and 0 <= ny < len(data[0]) and data[nx][ny] != '#':
-          heappush(pq, (cost + 1, nx, ny, direction, new_path))
 
-      cw_direction = (direction + 1) % 4
-      heappush(pq, (cost + 1000, x, y, cw_direction, new_path))
+g = grid(read_input())
+start, end = find(g, "S"), find(g, "E")
 
-      ccw_direction = (direction - 1) % 4
-      heappush(pq, (cost + 1000, x, y, ccw_direction, new_path))
-  return ans
+# Search from the start forwards and from the end backwards.
+# A tile is on a best path if the two costs add up to the best cost.
+from_start = dijkstra((*start, 1), lambda s: moves(g, s, 1))
+from_end = dijkstra([(*end, d) for d in range(4)], lambda s: moves(g, s, -1))
+best = min(from_start.get((*end, d), float("inf")) for d in range(4))
+tiles = {(r, c) for (r, c, d), cost in from_start.items() if cost + from_end.get((r, c, d), float("inf")) == best}
 
-def part_1(data, start, end):
-  pq = []
-  heappush(pq, (0, start[0], start[1], 1))
-  visited = set()
-  while pq:
-      cost, x, y, direction = heappop(pq)
-      if (x, y) == end:
-          return cost
-      if (x, y, direction) in visited:
-          continue
-      visited.add((x, y, direction))
-
-      dx, dy = DIRECTIONS[direction]
-      nx, ny = x + dx, y + dy
-      if 0 <= nx < len(data) and 0 <= ny < len(data[0]) and data[nx][ny] != '#':
-          heappush(pq, (cost + 1, nx, ny, direction))
-
-      cw_direction = (direction + 1) % 4
-      heappush(pq, (cost + 1000, x, y, cw_direction))
-
-      ccw_direction = (direction - 1) % 4
-      heappush(pq, (cost + 1000, x, y, ccw_direction))
-
-start = tuple()
-end = tuple()
-data = []
-with open('./inputs.txt', 'r') as f:
-  for i, line in enumerate(f):
-    data.append(list(line.strip()))
-    try:
-      idxE = data[i].index('E')
-      end = (i, idxE)
-    except:
-      pass
-    try:
-      idxS = data[i].index('S')
-      start = (i, idxS)
-    except:
-      pass
-
-lowest_cost = part_1(data, start, end)
-print(f"Part 1 Solutions: {lowest_cost}")
-ans2 = part_2(data, start, end, lowest_cost)
-print(f"Part 2 Solutions: {len(ans2)}")
+answer(1, best)
+answer(2, len(tiles))

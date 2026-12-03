@@ -1,52 +1,22 @@
-from collections import deque, defaultdict
+import sys
+from pathlib import Path
 
-DIRECTIONS = [(-1, 0), (0, 1), (1, 0), (0, -1)]
-data = []
-# memory_space = [[None for _ in range(70)] for _ in range(70)]
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from aoc import DIRS4, answer, bfs, binary_search, ints, lines, read_input
 
-with open('./inputs.txt', 'r') as f:
-  for line in f:
-    data.append(list(map(lambda x: int(x), line.strip().split(','))))
 
-def visitor(point, grid, visited):
-  queue = deque([(point, 0)])
-  x, y = point
-  visited[x][y] = True
-  goal = (70, 70)
-  while queue:
-    (px, py), steps = queue.popleft()
-    if (px, py) == goal:
-      return steps
-    for direction in DIRECTIONS:
-      dx, dy = direction
-      x1, y1 = px + dx, py + dy
-      if 0 <= x1 < len(grid) and 0 <= y1 < len(grid[0]):
-        if grid[x1][y1] == '.' and not visited[x1][y1]:
-          visited[x1][y1] = True
-          queue.append(((x1, y1), steps + 1))
-  return -1
+def shortest(walls, size):
+    def neighbors(p):
+        for dx, dy in DIRS4:
+            x, y = p[0] + dx, p[1] + dy
+            if 0 <= x < size and 0 <= y < size and (x, y) not in walls:
+                yield x, y
+    return bfs((0, 0), neighbors, (size - 1, size - 1))
 
-def part_1(data):
-  memory_space = [['.' for _ in range(71)] for _ in range(71)]
-  visited = [[False] * 71 for _ in range(71)]
-  for x, y in data[:1024]:
-    memory_space[x][y] = '#'
-  ans = visitor((0, 0), memory_space, visited)
-  return ans
 
-def part_2(data):
-  memory_space = [['.' for _ in range(71)] for _ in range(71)]
-  
-  for x, y in data[:1024]:
-    memory_space[x][y] = '#'
-  for x, y in data[1024:]:
-    memory_space[x][y] = '#'
-    visited = [[False] * 71 for _ in range(71)]
-    ans = visitor((0, 0), memory_space, visited)
-    if ans == -1:
-      return x,y
-  return ans
+points = [tuple(ints(line)) for line in lines(read_input())]
+size, first = (71, 1024) if len(points) > 100 else (7, 12)  # example uses 7 and 12
 
-print(part_1(data))
-print(part_2(data))
-  
+answer(1, shortest(set(points[:first]), size))
+k = binary_search(lambda k: shortest(set(points[:k]), size) is None, first, len(points) + 1)
+answer(2, "%d,%d" % points[k - 1])
