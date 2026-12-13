@@ -1,0 +1,5 @@
+A is at 0,0
+B is at 30,60
+X is between A and Q
+Q is between X and B
+SHOVEL is at 1,1
